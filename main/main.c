@@ -17,22 +17,26 @@ void app_main(void)
 {
     ESP_LOGI(TAG, "Controller PoC starting");
 
+    // Initialize NVS flash (required for config_store)
     ESP_ERROR_CHECK(nvs_flash_init());
-    ESP_ERROR_CHECK(app_startup_run_generic());
 
-    // TODO: load config (device name, PWM limits, sensor params) via config_store
+    // Run framework startup (WiFi, event bus, config, etc.)
+    // Note: app_startup_run_generic() returns void, not esp_err_t
+    app_startup_run_generic();
 
-    // TODO: init RS-485 driver (UART, DE/RE pins)
-    rs485_drv_init();
+    ESP_LOGI(TAG, "Framework initialized, starting controller services");
 
-    // TODO: init DFrobot lux sensor wrapper (uses rs485_drv)
-    lux_sensor_dfrobot_init();
+    // Initialize RS-485 driver
+    ESP_ERROR_CHECK(rs485_drv_init());
 
-    // TODO: init PWM service for closed-loop control
-    pwm_service_init();
+    // Initialize DFrobot lux sensor (uses rs485_drv)
+    ESP_ERROR_CHECK(lux_sensor_dfrobot_init());
 
-    // TODO: start controller server (HTTP/TCP) to accept setpoint/PWM commands and expose telemetry
-    controller_server_start();
+    // Initialize PWM service (stubs for now)
+    ESP_ERROR_CHECK(pwm_service_init());
 
-    ESP_LOGI(TAG, "Controller PoC initialized (stubs)");
+    // Start controller HTTP server (stubs for now)
+    ESP_ERROR_CHECK(controller_server_start());
+
+    ESP_LOGI(TAG, "Controller PoC initialized successfully");
 }
