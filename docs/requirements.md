@@ -21,7 +21,7 @@
 - WDT/logging: optional wdt_mgr if desired.
 
 ## Implementation tasks for Claude
-1) Integrate esp_ng: add `framework/` (subtree/submodule) and set `EXTRA_COMPONENT_DIRS` (already set); add esp_ng deps to `main/CMakeLists.txt` REQUIRES.
+1) Integrate esp_ng: add `framework/` (already subtree) and esp_ng deps to `main/CMakeLists.txt` REQUIRES: `app_startup`, `config_store`, `net_mgr`, `udp_broadcast`.
 2) Implement `rs485_drv` (UART config, DE/RE pins, send/recv with timeout).
 3) Implement `lux_sensor_dfrobot` protocol per docs; provide init/read; handle errors/timeouts.
 4) Implement `pwm_service` with LEDC; set/apply duty; clamp to min/max; expose API for closed-loop update (optional).
@@ -38,6 +38,11 @@
 ## API/Data
 - Telemetry should include: `lux`, `duty`, `status` (OK/ERROR/NO_SENSOR), `name`.
 - Controller name: stored and included in discovery/telemetry.
+
+## Build
+- Standard ESP-IDF CMake (see top-level CMakeLists.txt).
+- Depends on esp-idf components: nvs_flash, esp_event, esp_netif, esp_http_server, LEDC driver.
+- Uses esp_ng components: app_startup, config_store, net_mgr, udp_broadcast.
 
 ## Notes
 - Keep stubs minimal but ready for implementation; no UI on controller.

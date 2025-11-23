@@ -3,6 +3,8 @@
 #include "esp_netif.h"
 #include "nvs_flash.h"
 
+#include "app_startup.h"
+
 // Internal services
 #include "controller_server.h"
 #include "pwm_service.h"
@@ -16,10 +18,9 @@ void app_main(void)
     ESP_LOGI(TAG, "Controller PoC starting");
 
     ESP_ERROR_CHECK(nvs_flash_init());
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    ESP_ERROR_CHECK(app_startup_run_generic());
 
-    // TODO: load config (device name, PWM limits, sensor params) via config_store/config_mgr
+    // TODO: load config (device name, PWM limits, sensor params) via config_store
 
     // TODO: init RS-485 driver (UART, DE/RE pins)
     rs485_drv_init();
