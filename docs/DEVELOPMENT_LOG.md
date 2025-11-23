@@ -129,14 +129,72 @@ _Entries will be added as development progresses..._
 
 **Branch:** `feature/phase1-rs485-sensor`
 
+**Start Date:** 2025-01-23
+**Status:** Implementation complete, awaiting hardware testing
+
 **Tasks:**
-- [ ] Implement rs485_drv.c (UART, DE/RE control)
-- [ ] Implement lux_sensor_dfrobot.c (Modbus protocol, CRC-16)
+- [x] Implement rs485_drv.c (UART, DE/RE control)
+- [x] Implement lux_sensor_dfrobot.c (Modbus protocol, CRC-16)
 - [ ] Test with real DFrobot sensor
 - [ ] Verify fault detection and recovery
 
-**Start Date:** [To be filled]
-**Status:** Not started
+**Implementation Details:**
+
+#### rs485_drv.c (Complete)
+- ✅ UART configuration with configurable port/pins/baud via config_store
+- ✅ Default pins: UART1, TX=GPIO17, RX=GPIO18, DE/RE=GPIO19, 9600 baud
+- ✅ Validation with fallback to defaults
+- ✅ DE/RE control for half-duplex operation:
+  - DE=1 during transmit
+  - DE=0 during receive
+  - 2ms settling delay after TX
+- ✅ RX buffer flush before send to avoid echo
+- ✅ Blocking send/receive with timeout
+- ✅ RX buffer: 512 bytes, TX buffer: 0 (blocking)
+
+**Key Functions:**
+- `rs485_drv_init()`: Load config, init UART, configure DE/RE GPIO
+- `rs485_drv_send()`: Set DE=1, flush RX, send, wait TX done, set DE=0
+- `rs485_drv_recv()`: Ensure DE=0, read with timeout
+
+#### lux_sensor_dfrobot.c (Complete)
+- ✅ Modbus-RTU protocol implementation
+- ✅ CRC-16 calculation (polynomial 0xA001)
+- ✅ Read holding registers (function code 0x03)
+- ✅ 32-bit lux value extraction from 2x16-bit registers
+- ✅ Comprehensive response validation:
+  - Length check (9 bytes expected)
+  - Address match
+  - Function code match
+  - Byte count match (4 data bytes)
+  - CRC verification
+- ✅ Range validation (0-200,000 lux)
+- ✅ Error handling with retry logic:
+  - Consecutive failure counter
+  - Fault flag after 3 failures
+  - Auto-recovery on successful read
+  - Last valid reading held during faults
+- ✅ Helper functions:
+  - `lux_sensor_dfrobot_is_faulted()`
+  - `lux_sensor_dfrobot_get_last_lux()`
+  - `lux_sensor_dfrobot_get_fault_count()`
+
+**Key Functions:**
+- `modbus_crc16()`: CRC-16 with Modbus polynomial
+- `lux_sensor_dfrobot_init()`: Load config, init RS-485, test read
+- `lux_sensor_dfrobot_read()`: Build request, send, recv, validate, parse
+- `handle_error()`: Track failures, set fault flag
+
+**Modbus Frame Format:**
+- Request: [Addr][0x03][RegH][RegL][LenH][LenL][CRCH][CRCL] (8 bytes)
+- Response: [Addr][0x03][0x04][LowH][LowL][HighH][HighL][CRCH][CRCL] (9 bytes)
+
+**Dependencies Added:**
+- rs485_drv: `REQUIRES driver config_store`
+- lux_sensor_dfrobot: `REQUIRES rs485_drv config_store`
+
+**Ready for Hardware Testing:**
+The implementation follows the DFrobot Modbus-RTU specification and is ready for testing with real hardware. Next steps require physical sensor connection.
 
 ---
 
